@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emoji Secret Encoder/Decoder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ffff00, #ff00ff);
+            background-size: 400% 400%;
+            animation: gradientShift 8s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 0, 255, 0.8);
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 4px solid;
+            border-image: linear-gradient(45deg, #ff00ff, #00ffff, #ffff00) 1;
+            border-radius: 0;
+            box-shadow: 
+                0 0 20px rgba(255, 0, 255, 0.8),
+                0 0 40px rgba(0, 255, 255, 0.6),
+                inset 0 0 20px rgba(255, 255, 0, 0.2);
+            padding: 40px;
+            max-width: 700px;
+            width: 100%;
+            position: relative;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ffff00, #ff00ff);
+            border-radius: 0;
+            z-index: -1;
+            animation: borderGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes borderGlow {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        h1 {
+            text-align: center;
+            color: #00ffff;
+            margin-bottom: 5px;
+            font-size: 42px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            text-shadow: 
+                0 0 10px #00ffff,
+                0 0 20px #ff00ff,
+                3px 3px 0 #ff00ff;
+            transform: skew(-5deg);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #ffff00;
+            margin-bottom: 30px;
+            font-size: 14px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px #ffff00;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 12px;
+            color: #00ffff;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+        }
+
+        .emoji-preset {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(45px, 1fr));
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .emoji-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 3px solid #ff00ff;
+            background: linear-gradient(135deg, #0f3460, #1a1a2e);
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(255, 0, 255, 0.5);
+            position: relative;
+        }
+
+        .emoji-btn:hover {
+            border-color: #00ffff;
+            box-shadow: 
+                0 0 15px #00ffff,
+                0 0 30px #ff00ff,
+                inset 0 0 15px rgba(0, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .emoji-btn.active {
+            border-color: #ffff00;
+            background: linear-gradient(135deg, #ff00ff, #00ffff);
+            box-shadow: 
+                0 0 20px #ffff00,
+                0 0 40px #ff00ff,
+                inset 0 0 20px rgba(255, 255, 0, 0.5);
+            transform: scale(1.15);
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 3px solid #00ffff;
+            background: #0f3460;
+            color: #00ffff;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            resize: vertical;
+            min-height: 100px;
+            transition: all 0.3s;
+            text-shadow: 0 0 5px #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+            line-height: 1.6;
+        }
+
+        /* Input highlighting overlay styles */
+        .input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .input-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 15px;
+            border: 3px solid #00ffff;
+            background: #0f3460;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #00ffff;
+            text-shadow: 0 0 5px #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .input-backdrop .overflow {
+            color: #ff0055;
+            text-shadow: 0 0 8px #ff0055;
+            font-weight: bold;
+            text-decoration: underline wavy #ff0055;
+        }
+
+        /* Specific styles for the input textarea to make it transparent */
+        #textInput {
+            position: relative;
+            z-index: 2;
+            background: transparent;
+            color: transparent;
+            caret-color: #00ffff;
+            border: 3px solid transparent;
+            box-shadow: none;
+            text-shadow: none;
+        }
+        
+        #textInput::selection {
+            background: rgba(0, 255, 255, 0.2);
+            color: transparent;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #ffff00;
+            box-shadow: 
+                0 0 20px #ffff00,
+                0 0 40px #ff00ff,
+                inset 0 0 15px rgba(255, 255, 0, 0.2);
+        }
+
+        textarea::placeholder {
+            color: #00ffff;
+            opacity: 0.6;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 16px 20px;
+            border: 3px solid;
+            background: linear-gradient(135deg, #ff00ff, #00ffff);
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+            color: #fff;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 10px 20px rgba(255, 0, 255, 0.5),
+                0 0 30px rgba(0, 255, 255, 0.5);
+            border-color: #ffff00;
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-encode {
+            border-color: #ff00ff;
+        }
+
+        .btn-decode {
+            border-color: #00ffff;
+        }
+
+        .btn-copy {
+            border-color: #ffff00;
+            background: linear-gradient(135deg, #ffff00, #ff00ff);
+            color: #1a1a2e;
+            font-weight: 900;
+            margin-top: 10px;
+        }
+
+        .btn-clear {
+            border-color: #ff00ff;
+            background: linear-gradient(135deg, #ff00ff, #00ffff);
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .result-group {
+            margin-top: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #0f3460, #16213e);
+            border: 3px solid #00ffff;
+            border-radius: 0;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
+        }
+
+        .result-label {
+            font-weight: 700;
+            color: #ffff00;
+            margin-bottom: 15px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #ffff00;
+        }
+
+        #resultOutput {
+            min-height: 100px;
+            font-size: 24px !important;
+            padding: 30px !important;
+            text-align: center;
+            word-break: break-word;
+            line-height: 2;
+        }
+
+        .copy-section {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .message {
+            padding: 15px;
+            border: 3px solid;
+            margin-top: 15px;
+            font-size: 14px;
+            display: none;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .message.success {
+            background: linear-gradient(135deg, rgba(0, 255, 0, 0.2), rgba(0, 255, 255, 0.2));
+            border-color: #00ff00;
+            color: #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.6);
+            display: block;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .message.error {
+            background: linear-gradient(135deg, rgba(255, 0, 0, 0.2), rgba(255, 0, 255, 0.2));
+            border-color: #ff0000;
+            color: #ff0000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
+            display: block;
+            text-shadow: 0 0 10px #ff0000;
+        }
+
+        .info {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1));
+            border: 3px solid #00ffff;
+            padding: 20px;
+            border-radius: 0;
+            margin-top: 25px;
+            font-size: 12px;
+            color: #00ffff;
+            line-height: 1.8;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.6);
+        }
+
+        .info strong {
+            color: #ffff00;
+            text-shadow: 0 0 10px #ffff00;
+        }
+
+        /* Scanlines effect */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.1),
+                rgba(0, 0, 0, 0.1) 2px,
+                transparent 2px,
+                transparent 4px
+            );
+            pointer-events: none;
+            z-index: 999;
+            animation: flicker 0.15s infinite;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.95; }
+            50% { opacity: 1; }
+            100% { opacity: 0.95; }
+        }
+
+        /* Responsive adjustments for mobile */
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 28px;
+            }
+            .subtitle {
+                font-size: 11px;
+            }
+            .container {
+                padding: 12px;
+            }
+            label {
+                font-size: 11px;
+            }
+            textarea, #resultOutput {
+                font-size: 13px !important;
+                padding: 10px !important;
+                min-height: 45px;
+            }
+            button, .btn-encode, .btn-decode, .btn-copy {
+                font-size: 11px;
+                padding: 10px 8px;
+            }
+            .emoji-btn {
+                font-size: 18px;
+            }
+            .emoji-preset {
+                grid-template-columns: repeat(auto-fit, minmax(36px, 1fr));
+                gap: 5px;
+                justify-content: center;
+            }
+        }
+
+        /* Center emoji grid when not full width */
+        .emoji-preset {
+            justify-content: center;
+            align-items: center;
+        }
+    </style>        
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 ENCODER</h1>
+        <p class="subtitle">★ Secret Emoji Message System ★</p>
+
+        <!-- Emoji Selector -->
+        <div class="form-group">
+            <label>Select Emoji:</label>
+            <div class="emoji-preset">
+                <!-- Emojis will be injected here via JS -->
+            </div>
+            <input type="text" id="emojiInput" class="emoji-input" value="🐸" maxlength="2" style="display: none;">
+        </div>
+
+        <!-- Text Input -->
+        <div class="form-group">
+            <label>Message:</label>
+            <div class="input-wrapper">
+                <div id="inputBackdrop" class="input-backdrop"></div>
+                <textarea id="textInput" placeholder="Enter text to encode or paste encoded text to decode..."></textarea>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="button-group">
+            <button class="btn-encode" onclick="encodeMessage()">🔒 ENCODE</button>
+            <button class="btn-decode" onclick="decodeMessage()">🔓 DECODE</button>
+            <button class="btn-clear" onclick="clearInput()">🧹 CLEAR</button>
+        </div>
+
+        <!-- Result Output -->
+        <div class="result-group" id="resultGroup" style="display: none;">
+            <div class="result-label">⚡ RESULT ⚡</div>
+            <textarea id="resultOutput" readonly></textarea>
+            <div class="copy-section">
+                <button class="btn-copy" onclick="copyToClipboard()">📋 COPY</button>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div id="message" class="message"></div>
+
+        <!-- Info -->
+        <div class="info">
+            <strong>✦ HOW IT WORKS ✦</strong><br>
+            This radical tool encodes your text as invisible Unicode selectors (FE00/FE0F) 
+            hidden after an emoji. Each character becomes 8 bits, totally tubular and secret! 
+            Copy the encoded result and share it. Stay retro, stay cool! 🌟
+        </div>
+    </div>
+
+    <script>
+        // Clear input text function
+        function clearInput() {
+            document.getElementById('textInput').value = '';
+            updateBackdrop(); // Update highlights
+            document.getElementById('resultGroup').style.display = 'none';
+            showMessage('🧹 Cleared!', 'success');
+        }
+
+        // Input Highlighting Logic
+        const textInput = document.getElementById('textInput');
+        const backdrop = document.getElementById('inputBackdrop');
+
+        function updateBackdrop() {
+            const text = textInput.value;
+            const limit = 128;
+            
+            // Escape HTML to prevent injection and rendering issues
+            const escapeHTML = (str) => str.replace(/&/g, "&amp;")
+                                           .replace(/</g, "&lt;")
+                                           .replace(/>/g, "&gt;")
+                                           .replace(/"/g, "&quot;")
+                                           .replace(/'/g, "&#039;");
+
+            let html = '';
+            if (text.length > limit) {
+                const part1 = escapeHTML(text.substring(0, limit));
+                const part2 = escapeHTML(text.substring(limit));
+                html = part1 + '<span class="overflow">' + part2 + '</span>';
+            } else {
+                html = escapeHTML(text);
+            }
+            
+            // Handle trailing newlines which are ignored by HTML rendering
+            if (text.endsWith('\n')) {
+                html += '<br>&nbsp;';
+            }
+            
+            // Replace newlines with <br> for display
+            html = html.replace(/\n/g, '<br>');
+            
+            backdrop.innerHTML = html;
+            
+            // Sync scroll position
+            syncScroll();
+        }
+
+        function syncScroll() {
+            backdrop.scrollTop = textInput.scrollTop;
+            backdrop.scrollLeft = textInput.scrollLeft;
+        }
+
+        textInput.addEventListener('input', updateBackdrop);
+        textInput.addEventListener('scroll', syncScroll);
+        
+        // Also update on window resize in case of layout changes
+        window.addEventListener('resize', syncScroll);
+
+        // UTF-8 Constants
+        const BIT0 = 0xFE00; // Variant selector-16
+        const BIT1 = 0xFE0F; // Variant selector-15
+
+        // Global state for emojis
+        let emojiPool = [];
+        let shuffledPool = [];
+        let activeEmoji = '';
+
+        // Emoji Generation and Handling
+        function initEmojiSystem() {
+            // Generate a large pool of emojis from Unicode ranges
+            const ranges = [
+                [0x1F600, 0x1F64F], // Emoticons
+                [0x1F300, 0x1F5FF], // Misc Symbols and Pictographs
+                [0x1F680, 0x1F6FF], // Transport and Map
+                [0x1F900, 0x1F9FF], // Supplemental
+                [0x1F1E6, 0x1F1FF]  // Flags (subset)
+            ];
+
+            for (const range of ranges) {
+                for (let i = range[0]; i <= range[1]; i++) {
+                    emojiPool.push(String.fromCodePoint(i));
+                }
+            }
+
+            // Shuffle once for the session
+            shuffledPool = [...emojiPool].sort(() => Math.random() - 0.5);
+            
+            // Initial render
+            updateEmojiGrid();
+            
+            // Select random initial from the visible set
+            const container = document.querySelector('.emoji-preset');
+            const btns = container.querySelectorAll('.emoji-btn');
+            if (btns.length > 0) {
+                const randomBtn = btns[Math.floor(Math.random() * btns.length)];
+                selectEmoji(randomBtn.dataset.emoji);
+            }
+            
+            // Listen for resize
+            window.addEventListener('resize', debounce(updateEmojiGrid, 100));
+        }
+
+        function selectEmoji(emoji) {
+            activeEmoji = emoji;
+            document.getElementById('emojiInput').value = emoji;
+            
+            // Update UI
+            document.querySelectorAll('.emoji-btn').forEach(b => {
+                if (b.dataset.emoji === emoji) b.classList.add('active');
+                else b.classList.remove('active');
+            });
+        }
+
+        function updateEmojiGrid() {
+            const container = document.querySelector('.emoji-preset');
+            if (!container) return;
+            
+            // Check for mobile layout to match CSS
+            const isMobile = window.matchMedia("(max-width: 600px)").matches;
+            const minBtnWidth = isMobile ? 36 : 45;
+            const gap = isMobile ? 5 : 8;
+
+            // Calculate columns
+            const containerWidth = container.clientWidth;
+            if (containerWidth === 0) return; 
+
+            const cols = Math.floor((containerWidth + gap) / (minBtnWidth + gap));
+            const targetCount = Math.max(cols * 2, 2); // Always 2 lines
+
+            // Get subset
+            let displayEmojis = shuffledPool.slice(0, targetCount);
+            
+            // Ensure active emoji is visible if set
+            if (activeEmoji && !displayEmojis.includes(activeEmoji)) {
+                displayEmojis[displayEmojis.length - 1] = activeEmoji;
+            }
+
+            // Render
+            container.innerHTML = '';
+            displayEmojis.forEach(emoji => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'emoji-btn';
+                if (emoji === activeEmoji) btn.classList.add('active');
+                btn.dataset.emoji = emoji;
+                btn.textContent = emoji;
+                
+                btn.addEventListener('click', function() {
+                    selectEmoji(this.dataset.emoji);
+                    showMessage('🎮 Emoji selected: ' + this.dataset.emoji, 'success');
+                });
+                
+                container.appendChild(btn);
+            });
+        }
+        
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Initialize on load
+        initEmojiSystem();
+
+        /**
+         * Convert a char code to UTF-8 string
+         * Handles 1, 2, 3, and 4-byte UTF-8 sequences
+         */
+        function toUTF8(cp) {
+            // In JavaScript, we work with Unicode directly, not UTF-8 bytes
+            // Just return the character
+            return String.fromCodePoint(cp);
+        }
+
+        /**
+         * Convert UTF-8 string to array of character codes
+         * Handles multi-byte UTF-8 sequences
+         */
+        function fromUTF8(str) {
+            // In JavaScript, we use codePointAt to get full Unicode code points
+            const chars = [];
+            for (let i = 0; i < str.length; i++) {
+                chars.push(str.codePointAt(i));
+            }
+            return chars;
+        }
+
+        /**
+         * Encode a message with an emoji and invisible selectors
+         */
+        function encodeMessage() {
+            const emoji = document.getElementById('emojiInput').value;
+            const message = document.getElementById('textInput').value;
+            
+            if (!emoji) {
+                showMessage('⚠️ Please select an emoji', 'error');
+                return;
+            }
+            
+            if (!message) {
+                showMessage('⚠️ Please enter a message to encode', 'error');
+                return;
+            }
+
+            if (message.length > 128) {
+                showMessage('⚠️ Message too long (max 128 chars)', 'error');
+                return;
+            }
+            
+            try {
+                // Get the first code point from emoji
+                let baseEmoji;
+                if (emoji.length > 1) {
+                    // Handle emoji that are multiple code units
+                    baseEmoji = emoji.codePointAt(0);
+                } else {
+                    baseEmoji = emoji.charCodeAt(0);
+                }
+                
+                // Use only the base emoji without variant selectors
+                let result = String.fromCodePoint(baseEmoji);
+                
+                // Encode chaque caractère Unicode (y compris accentués)
+                for (const char of message) {
+                    const charCode = char.codePointAt(0);
+                    // Utilise seulement les 8 bits de poids faible
+                    const byteValue = charCode & 0xFF;
+                    for (let bit = 7; bit >= 0; bit--) {
+                        const bitValue = (byteValue >> bit) & 1;
+                        const selector = bitValue ? BIT1 : BIT0;
+                        result += String.fromCodePoint(selector);
+                    }
+                }
+                
+                // Display results
+                document.getElementById('resultOutput').value = result;
+                document.getElementById('resultGroup').style.display = 'block';
+                autoResizeResultBox();
+                showMessage('✅ ENCODED! Your message is now secret!', 'success');
+            } catch (e) {
+                showMessage('❌ Error encoding message: ' + e.message, 'error');
+                console.error(e);
+            }
+        }
+
+        // Dynamically adjust result box height to fit content
+        function autoResizeResultBox() {
+            const output = document.getElementById('resultOutput');
+            
+            // Reset to default font size
+            output.style.fontSize = '24px';
+            
+            // Reset height to auto to correctly calculate scrollHeight
+            output.style.height = 'auto';
+            
+            // Set new height based on content
+            output.style.height = (output.scrollHeight + 5) + 'px';
+        }
+
+        /**
+         * Decode a message from an emoji with invisible selectors
+         */
+        function decodeMessage() {
+            const encoded = document.getElementById('textInput').value;
+            
+            if (!encoded) {
+                showMessage('⚠️ Please paste an encoded message to decode', 'error');
+                return;
+            }
+            
+            try {
+                // Convert to array of code points (full Unicode)
+                const codePoints = [];
+                for (let i = 0; i < encoded.length;) {
+                    const cp = encoded.codePointAt(i);
+                    codePoints.push(cp);
+                    i += cp > 0xFFFF ? 2 : 1;
+                }
+
+                if (codePoints.length < 9) {
+                    showMessage('⚠️ Invalid encoded message (too short)', 'error');
+                    return;
+                }
+
+                // First code point is the emoji, skip it
+                let pos = 1;
+                let result = '';
+
+                // Read 8 bits at a time to reconstruct characters
+                while (pos + 8 <= codePoints.length) {
+                    let charCode = 0;
+                    let validByte = true;
+                    
+                    for (let bit = 7; bit >= 0; bit--) {
+                        const selector = codePoints[pos++];
+                        // Only process our specific variant selectors
+                        if (selector === BIT1) {
+                            charCode |= (1 << bit);
+                        } else if (selector === BIT0) {
+                            // BIT0 means the bit stays 0, nothing to do
+                        } else {
+                            // Invalid selector - stop decoding completely
+                            validByte = false;
+                            break;
+                        }
+                    }
+                    
+                    if (!validByte) {
+                        break; // Stop the outer loop too
+                    }
+                    
+                    result += String.fromCharCode(charCode);
+                }
+
+                // Display results
+                document.getElementById('resultOutput').value = result;
+                document.getElementById('resultGroup').style.display = 'block';
+                autoResizeResultBox();
+                showMessage('✅ DECODED! Secret message revealed!', 'success');
+            } catch (e) {
+                showMessage('❌ Error decoding message: ' + e.message, 'error');
+                console.error(e);
+            }
+        }
+
+        /**
+         * Copy result to clipboard
+         */
+        function copyToClipboard() {
+            const output = document.getElementById('resultOutput');
+            output.select();
+            document.execCommand('copy');
+            showMessage('📋 COPIED TO CLIPBOARD!', 'success');
+        }
+
+        /**
+         * Show temporary message
+         */
+        function showMessage(text, type) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = 'message ' + type;
+            
+            setTimeout(() => {
+                messageEl.className = 'message';
+            }, 3000);
+        }
+
+        // Allow Ctrl+Enter to encode
+        document.getElementById('textInput').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                encodeMessage();
+            }
+        });
+    </script>
+</body>
+</html>
