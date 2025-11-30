@@ -477,7 +477,7 @@
         <!-- Info -->
         <div class="info">
             <strong>✦ HOW IT WORKS ✦</strong><br>
-            This radical tool encodes your text as invisible Unicode selectors (FE00/FE0F) 
+            This radical tool encodes your text as invisible Zero Width characters (200B/200C) 
             hidden after an emoji. Each character becomes 8 bits, totally tubular and secret! 
             Copy the encoded result and share it. Stay retro, stay cool! 🌟
         </div>
@@ -542,8 +542,8 @@
         window.addEventListener('resize', syncScroll);
 
         // UTF-8 Constants
-        const BIT0 = 0xFE00; // Variant selector-16
-        const BIT1 = 0xFE0F; // Variant selector-15
+        const BIT0 = 0x200B; // Zero Width Space
+        const BIT1 = 0x200C; // Zero Width Non-Joiner
 
         // Global state for emojis
         let emojiPool = [];
